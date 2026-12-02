@@ -1,5 +1,6 @@
 # Universal Ubisoft Achievements Proxy (R1 + R2 | x86 & x64)
-
+[![Build DLLs](https://github.com/Mofi317/Universal-Ubisoft-Achievements-Proxy/actions/workflows/build.yml/badge.svg)](https://github.com/Mofi317/Universal-Ubisoft-Achievements-Proxy/actions/workflows/build.yml)
+[![Latest Release](https://img.shields.io/github/v/release/Mofi317/Universal-Ubisoft-Achievements-Proxy?label=Download%20Latest%20Release&color=brightgreen)](https://github.com/Mofi317/Universal-Ubisoft-Achievements-Proxy/releases/latest)
 A lightweight, standalone DLL proxy and Windows GUI that enables automatic **Achievement Watcher** notifications and tracking for Ubisoft games using **Uplay R1** or **Uplay R2 / Ubisoft Connect R2** (both 32-bit and 64-bit), without altering game saves or requiring manual per-game compilation.
 
 ## Features
