@@ -17,6 +17,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Setup MSYS2 (UCRT64 + MinGW32)
+        id: msys2
         uses: msys2/setup-msys2@v2
         with:
           msystem: UCRT64
@@ -28,61 +29,12 @@ jobs:
       - name: Build all 4 Proxy DLLs (R1 & R2, x64 & x86)
         shell: pwsh
         run: |
+          $msys = "${{ steps.msys2.outputs.msys2-location }}"
+          if (-not $msys) {$msys = "C:\msys64" }
+          $origPath =$env:PATH
+
           New-Item -ItemType Directory -Path dist -Force | Out-Null
 
-          $env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
-          & "C:\msys64\ucrt64\bin\g++.exe" -shared -O2 -static -static-libgcc -static-libstdc++ `
+          $env:PATH = "$msys\ucrt64\bin;$origPath"
+          & "$msys\ucrt64\bin\g++.exe" -shared -O2 -static -static-libgcc -static-libstdc++ `
             src/uplay_r1_proxy.cpp src/uplay_r1_proxy64.def `
-            -o dist/uplay_r1_proxy64.dll -lshell32 -lole32
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-          & "C:\msys64\ucrt64\bin\g++.exe" -shared -O2 -static -static-libgcc -static-libstdc++ `
-            src/uplay_r2_proxy.cpp src/uplay_r2_proxy64.def `
-            -o dist/uplay_r2_proxy64.dll -lshell32 -lole32
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-          $env:PATH = "C:\msys64\mingw32\bin;$env:PATH"
-          & "C:\msys64\mingw32\bin\g++.exe" -m32 -shared -O2 -static -static-libgcc -static-libstdc++ `
-            src/uplay_r1_proxy.cpp src/uplay_r1_proxy32.def `
-            -o dist/uplay_r1_proxy32.dll -lshell32 -lole32 -Wl,--enable-stdcall-fixup
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-          & "C:\msys64\mingw32\bin\g++.exe" -m32 -shared -O2 -static -static-libgcc -static-libstdc++ `
-            src/uplay_r2_proxy.cpp src/uplay_r2_proxy32.def `
-            -o dist/uplay_r2_proxy32.dll -lshell32 -lole32 -Wl,--enable-stdcall-fixup
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-      - name: Package Clean Release Folder & Checksums
-        shell: pwsh
-        run: |
-          $stage = "release_pkg"
-          New-Item -ItemType Directory -Path "$stage\dist", "$stage\src" -Force | Out-Null
-
-          $rootFiles = @(
-            "Run_Tool.bat",
-            "UbisoftAchGui.ps1",
-            "setup_game.ps1",
-            "test_notification.ps1",
-            "uplay_ach_map.ini",
-            "build_mingw.bat",
-            "README.md",
-            "README.txt"
-          )
-          foreach ($f in $rootFiles) {
-            if (Test-Path -LiteralPath $f) { Copy-Item -LiteralPath $f -Destination $stage -Force }
-          }
-          Copy-Item -Path "dist\*.dll" -Destination "$stage\dist" -Force
-          Copy-Item -Path "src\*" -Destination "$stage\src" -Force
-
-          $hashes = @("SHA-256 Checksums (Built by GitHub Actions):", "")
-          Get-ChildItem -Path "$stage\dist\*.dll" | Sort-Object Name | ForEach-Object {
-            $h = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
-            $hashes += "$h  dist\$($_.Name)"
-          }
-          Set-Content -Path "$stage\SHA256_CHECKSUMS.txt" -Value $hashes -Encoding UTF8
-
-      - name: Upload Built Release Package
-        uses: actions/upload-artifact@v4
-        with:
-          name: Universal_Ubisoft_Achievements_Proxy_Release
-          path: release_pkg/
